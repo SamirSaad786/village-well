@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Village Well — a playable parable</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --parchment:#ece3d0;
+    --parchment-deep:#e3d8c0;
+    --ink:#2b2118;
+    --ink-soft:#5c5142;
+    --ember:#c14a25;
+    --ember-deep:#8f3417;
+    --water:#3a6b7e;
+    --moss:#5c7349;
+    --gold:#b08642;
+    --rule:#bdae90;
+    --shadow:rgba(43,33,24,.16);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--parchment);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(circle at 18% 12%, rgba(176,134,66,.07), transparent 45%),
+      radial-gradient(circle at 82% 78%, rgba(58,107,126,.06), transparent 42%);
+    mix-blend-mode:multiply;
+  }
+  .wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:0 24px}
+
+  /* ---------- eyebrow / labels ---------- */
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--ink-soft);font-weight:500;
+  }
+  .rule{height:1px;background:var(--rule);border:0;margin:0}
+  .dotrule{height:0;border:0;border-top:1.5px dotted var(--rule);margin:0}
+
+  /* ---------- hero ---------- */
+  .hero{padding:11vh 0 7vh;text-align:center;position:relative}
+  .hero .eyebrow{display:block;margin-bottom:26px;opacity:0;animation:fade .9s .1s forwards}
+  .hero h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:clamp(3rem,9vw,5.6rem);
+    line-height:.96;
+    letter-spacing:-.01em;
+    margin-bottom:22px;
+  }
+  .hero h1 .line{display:block;overflow:hidden}
+  .hero h1 .line span{display:block;transform:translateY(105%);animation:rise 1s cubic-bezier(.2,.7,.2,1) forwards}
+  .hero h1 .line:nth-child(2) span{animation-delay:.12s}
+  .hero h1 em{font-style:italic;color:var(--ember)}
+  .hero .sub{
+    font-family:'Fraunces',serif;font-style:italic;
+    font-size:clamp(1.05rem,2.6vw,1.3rem);
+    color:var(--ink-soft);max-width:30ch;margin:0 auto 40px;
+    opacity:0;animation:fade 1s .55s forwards;
+  }
+  .scrollcue{opacity:0;animation:fade 1s 1s forwards}
+  .scrollcue a{
+    color:var(--ink-soft);text-decoration:none;font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:.2em;text-transform:uppercase;display:inline-flex;
+    flex-direction:column;align-items:center;gap:10px;
+  }
+  .scrollcue .arrow{display:block;width:1px;height:46px;background:var(--rule);position:relative;animation:drip 2.4s ease-in-out infinite}
+  .scrollcue .arrow::after{content:"";position:absolute;bottom:0;left:-3px;width:7px;height:7px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);transform:rotate(45deg)}
+
+  /* ---------- fable ---------- */
+  .fable{padding:7vh 0}
+  .fable p{
+    font-family:'Fraunces',serif;
+    font-size:clamp(1.25rem,3.4vw,1.7rem);
+    line-height:1.55;font-weight:400;
+    margin-bottom:1.3em;
+    opacity:0;transform:translateY(18px);
+  }
+  .fable p.in{animation:rise2 .9s cubic-bezier(.2,.7,.2,1) forwards}
+  .fable p .drop{
+    float:left;font-family:'Fraunces',serif;font-weight:600;
+    font-size:3.6em;line-height:.72;padding:.04em .08em 0 0;color:var(--ember);
+  }
+  .fable .quiet{color:var(--ink-soft);font-style:italic}
+  .fable .turn{
+    font-family:'JetBrains Mono',monospace;font-style:normal;
+    font-size:clamp(1.1rem,3vw,1.45rem);color:var(--water);
+    border-left:2px solid var(--water);padding-left:22px;font-weight:400;
+  }
+
+  /* ---------- game section ---------- */
+  .game-sec{padding:6vh 0 8vh}
+  .game-head{text-align:center;margin-bottom:34px}
+  .game-head h2{
+    font-family:'Fraunces',serif;font-weight:600;
+    font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.05;margin:14px 0 12px;
+  }
+  .game-head p{color:var(--ink-soft);max-width:46ch;margin:0 auto;font-size:1rem}
+
+  .stage{
+    background:var(--parchment-deep);
+    border:1px solid var(--rule);
+    border-radius:3px;
+    box-shadow:0 1px 0 #fff6 inset, 0 18px 40px -28px var(--shadow);
+    padding:22px;
+  }
+  .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+  .stat{text-align:center;padding:10px 6px;border:1px solid var(--rule);border-radius:2px;background:var(--parchment)}
+  .stat .k{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
+  .stat .v{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;margin-top:3px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .stat.fire .v{color:var(--ember)}
+  .stat.time .v{color:var(--water)}
+
+  .board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+  .cell{
+    aspect-ratio:1;border-radius:3px;
+    background:var(--parchment);
+    border:1px solid var(--rule);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;position:relative;
+    font-size:34px;user-select:none;
+    transition:transform .08s, background .15s, border-color .15s;
+  }
+  .cell:hover{background:#f1e8d6}
+  .cell:active{transform:scale(.95)}
+  .cell.lit{background:#f6e2d6;border-color:var(--ember)}
+  .flame{display:block;line-height:1;animation:flick .42s ease-in-out infinite}
+  .flame svg{width:38px;height:38px;display:block}
+  .cell.pop{animation:cellpop .2s ease-out}
+  .ash{position:absolute;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px;color:var(--gold);pointer-events:none;animation:ash .8s ease-out forwards}
+
+  .well-strip{
+    display:flex;align-items:center;gap:16px;
+    background:var(--parchment);border:1px solid var(--rule);border-radius:3px;
+    padding:14px 16px;margin-bottom:16px;transition:border-color .2s, box-shadow .2s;
+  }
+  .well-strip.fixing{border-color:var(--moss);box-shadow:0 0 0 3px rgba(92,115,73,.14)}
+  .wrench{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:14px;
+    display:inline-flex;align-items:center;gap:9px;white-space:nowrap;
+    background:var(--ink);color:var(--parchment);border:none;
+    padding:11px 16px;border-radius:3px;cursor:pointer;
+    transition:transform .08s, background .2s;
+  }
+  .wrench:hover{background:#3a2d20}
+  .wrench:active{transform:scale(.97)}
+  .wrench svg{width:17px;height:17px}
+  .well-meta{flex:1;min-width:0}
+  .well-meta .top{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:7px}
+  .gauge{height:9px;background:#dccfb2;border-radius:5px;overflow:hidden;border:1px solid var(--rule)}
+  .gauge .fill{height:100%;width:30%;background:var(--ember);transition:width .14s, background .3s}
+
+  .controls{display:flex;gap:10px}
+  .btn{
+    flex:1;font-family:'Inter',sans-serif;font-weight:600;font-size:14px;
+    padding:13px;border-radius:3px;cursor:pointer;
+    border:1px solid var(--ink);background:var(--ink);color:var(--parchment);
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    transition:transform .08s, background .2s;
+  }
+  .btn:hover{background:#3a2d20}
+  .btn:active{transform:scale(.98)}
+  .btn svg{width:16px;height:16px}
+
+  /* ---------- ledger ---------- */
+  .ledger-sec{padding:5vh 0 7vh}
+  .ledger-head{text-align:center;margin-bottom:30px}
+  .ledger-head h2{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(1.6rem,4.4vw,2.3rem);margin:12px 0 10px}
+  .ledger-head p{color:var(--ink-soft);max-width:44ch;margin:0 auto;font-size:1rem}
+  .ledger{
+    display:grid;grid-template-columns:1fr 1fr;gap:0;
+    border:1px solid var(--ink);border-radius:3px;overflow:hidden;
+    background:var(--parchment-deep);
+    box-shadow:0 18px 40px -30px var(--shadow);
+  }
+  .col{padding:22px 20px}
+  .col.heroes{border-right:1px solid var(--ink)}
+  .col h3{font-family:'Fraunces',serif;font-weight:600;font-size:1.15rem;margin-bottom:3px;display:flex;align-items:center;gap:8px}
+  .col .csub{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:16px}
+  .col.heroes h3 svg{width:18px;height:18px;color:var(--gold)}
+  .col.well h3 svg{width:18px;height:18px;color:var(--water)}
+  .entries{min-height:150px;font-family:'JetBrains Mono',monospace;font-size:13px}
+  .entry{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dotted var(--rule);animation:rise2 .4s ease-out}
+  .entry .name{color:var(--ink)}
+  .entry .pts{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+  .blank-note{color:var(--ink-soft);font-style:italic;font-family:'Fraunces',serif;font-size:1.02rem;line-height:1.5}
+  .well-truth{margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--moss);display:none}
+  .well-truth.show{display:block}
+  .verdict{
+    margin-top:24px;text-align:center;
+    font-family:'Fraunces',serif;font-size:clamp(1.15rem,3vw,1.5rem);
+    line-height:1.5;color:var(--ink);max-width:48ch;margin-left:auto;margin-right:auto;
+    min-height:1px;
+  }
+  .verdict .hl{color:var(--ember);font-style:italic}
+
+  /* ---------- theory ---------- */
+  .theory{padding:6vh 0 12vh;text-align:center}
+  .theory .eyebrow{margin-bottom:20px}
+  .theory blockquote{
+    font-family:'Fraunces',serif;font-weight:500;
+    font-size:clamp(1.5rem,4.6vw,2.5rem);line-height:1.28;
+    letter-spacing:-.01em;margin-bottom:26px;
+  }
+  .theory blockquote .q{color:var(--ember);font-style:italic}
+  .theory cite{
+    font-style:normal;font-family:'JetBrains Mono',monospace;font-size:12px;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);
+    display:block;line-height:1.9;
+  }
+  .theory cite strong{color:var(--ink);font-weight:700}
+  .paper{
+    display:inline-block;margin-top:30px;font-family:'Fraunces',serif;font-style:italic;
+    font-size:1.05rem;color:var(--water);text-decoration:none;
+    border-bottom:1px solid var(--water);padding-bottom:2px;
+  }
+  .paper:hover{color:var(--ember);border-color:var(--ember)}
+
+  footer{padding:30px 0 50px;text-align:center}
+  footer p{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:var(--ink-soft)}
+  footer .byline{margin-top:12px;letter-spacing:.12em;text-transform:uppercase}
+  footer .byline a{color:var(--water);text-decoration:none;border-bottom:1px solid var(--rule)}
+  footer .byline a:hover{color:var(--ember);border-color:var(--ember)}
+
+  /* ---------- reveal on scroll ---------- */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- animations ---------- */
+  @keyframes fade{to{opacity:1}}
+  @keyframes rise{to{transform:translateY(0)}}
+  @keyframes rise2{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  @keyframes drip{0%,100%{opacity:.4}50%{opacity:1}}
+  @keyframes flick{0%,100%{transform:rotate(-7deg) scale(1)}50%{transform:rotate(7deg) scale(1.12)}}
+  @keyframes cellpop{0%{transform:scale(.5);opacity:.4}65%{transform:scale(1.12)}100%{transform:scale(1)}}
+  @keyframes ash{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-26px);opacity:0}}
+
+  @media (max-width:560px){
+    .stat .v{font-size:21px}
+    .board{gap:8px}
+    .cell{font-size:26px}
+    .well-strip{flex-direction:column;align-items:stretch}
+    .wrench{justify-content:center}
+    .col{padding:16px 14px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto}
+    .reveal{opacity:1;transform:none}
+    .hero h1 .line span{transform:none}
+  }
+  :focus-visible{outline:2px solid var(--water);outline-offset:3px}
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">A playable parable · on the cost of heroics</span>
+    <h1>
+      <span class="line"><span>The Village</span></span>
+      <span class="line"><span><em>Well</em></span></span>
+    </h1>
+    <p class="sub">Everyone remembers who carried the most water. No one remembers the well.</p>
+    <div class="scrollcue">
+      <a href="#fable" aria-label="Begin the story">
+        Begin
+        <span class="arrow" aria-hidden="true"></span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ============ FABLE ============ -->
+<section class="fable" id="fable">
+  <div class="wrap">
+    <p><span class="drop">A</span> village's well kept running dry.</p>
+    <p>Every month the villagers formed bigger bucket brigades. Every month the shortage came back.</p>
+    <p>The mayor rewarded whoever carried the most buckets. Soon everyone competed. The strongest carriers became <strong>heroes</strong>.</p>
+    <p class="quiet">The shortages continued.</p>
+    <p class="turn">Then a traveler asked one question: "Who maintains the well?"</p>
+    <p>Nobody knew.</p>
+  </div>
+</section>
+
+<hr class="rule" style="max-width:120px;margin:0 auto">
+
+<!-- ============ GAME ============ -->
+<section class="game-sec" id="play">
+  <div class="wrap">
+    <div class="game-head reveal">
+      <span class="eyebrow">Your turn at the well</span>
+      <h2>Forty-five seconds.<br>Earn your place in the ledger.</h2>
+      <p>Fires keep breaking out. Tap them to put them out and earn hero points. That's the job. There's also a wrench in the corner. You can ignore it. Most do.</p>
+    </div>
+
+    <div class="stage reveal">
+      <div class="stat-row">
+        <div class="stat"><div class="k">Hero points</div><div class="v" id="score">0</div></div>
+        <div class="stat fire"><div class="k">Fires burning</div><div class="v" id="fires">0</div></div>
+        <div class="stat time"><div class="k">Seconds left</div><div class="v" id="time">45</div></div>
+      </div>
+
+      <div class="board" id="board" role="grid" aria-label="Fire grid"></div>
+
+      <div class="well-strip" id="wellstrip">
+        <button class="wrench" id="wrench" aria-label="Hold to repair the well">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          Hold to fix the well
+        </button>
+        <div class="well-meta">
+          <div class="top"><span>Well integrity</span><span id="intlabel">30%</span></div>
+          <div class="gauge"><div class="fill" id="intfill" style="width:30%"></div></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="startbtn">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          Begin the round
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LEDGER ============ -->
+<section class="ledger-sec" id="ledger">
+  <div class="wrap">
+    <div class="ledger-head reveal">
+      <span class="eyebrow">The town record</span>
+      <h2>What the village wrote down</h2>
+      <p>The clerk records what can be seen. One column fills. One column cannot.</p>
+    </div>
+
+    <div class="ledger reveal">
+      <div class="col heroes">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20l-2-9-4 4-4-7-4 7-4-4z"/></svg>
+          Hall of Heroes
+        </h3>
+        <div class="csub">Every fire fought · entered in ink</div>
+        <div class="entries" id="heroentries">
+          <div class="blank-note">Play the round, and the names of the brave will be tallied here.</div>
+        </div>
+      </div>
+      <div class="col well">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          The Well's Account
+        </h3>
+        <div class="csub">Crises prevented · entered in ink</div>
+        <div class="entries" id="wellentries">
+          <div class="blank-note">The well keeps no record of the fires that never started.</div>
+          <div class="well-truth" id="welltruth"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="verdict reveal" id="verdict"></p>
+  </div>
+</section>
+
+<hr class="dotrule" style="max-width:200px;margin:0 auto">
+
+<!-- ============ THEORY ============ -->
+<section class="theory">
+  <div class="wrap reveal">
+    <span class="eyebrow">This is not just a fable</span>
+    <blockquote>Organizations grow so dependent on firefighting that they reward the people who save the day, and <span class="q">never fund the work that would stop the fires from starting.</span></blockquote>
+    <cite>
+      Named the <strong>capability trap</strong> by Nelson Repenning &amp; John Sterman, MIT · 2001
+    </cite>
+    <a class="paper" href="https://web.mit.edu/nelsonr/www/Repenning=Sterman_CMR_su01_.pdf" target="_blank" rel="noopener">"Nobody Ever Gets Credit for Fixing Problems That Never Happened" →</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Celebrate the firefighter. Then go find the wrench.</p>
+    <p class="byline">Samir Saad · <a href="https://www.linkedin.com/in/saadsamir/" target="_blank" rel="noopener">linkedin.com/in/saadsamir</a></p>
+  </div>
+</footer>
+
+<script>
+/* ============ scroll reveal ============ */
+const io = new IntersectionObserver((es)=>{
+  es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+},{threshold:.18});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* fable line reveal */
+const fio = new IntersectionObserver((es)=>{
+  es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); fio.unobserve(e.target);} });
+},{threshold:.5});
+document.querySelectorAll('.fable p').forEach(el=>fio.observe(el));
+
+/* ============ game ============ */
+const CELLS = 12, ROUND = 45;
+const boardEl = document.getElementById('board');
+const cells = [];
+let S, fireTick, clockTick, repairTick, repairing=false, started=false;
+
+function flameSVG(){
+  return '<span class="flame"><svg viewBox="0 0 24 24" fill="#c14a25"><path d="M12 2c1 3-1 4-2 6-1 1.6-1 3 .2 4.2.7.7.6-1.2 1.3-2.3.6 1.7 2.2 2.6 2.2 4.6a3.7 3.7 0 1 1-7.4 0c0-1.8 1-2.9 1.4-3.6C5 17 5.6 20 8 21.4 6 21 4 18.9 4 15.5 4 10 9 9 9 4.5c0-1 .3-1.8 1-2.5.4 2 1.4 2.6 2 0z"/></svg></span>';
+}
+
+for(let i=0;i<CELLS;i++){
+  const c=document.createElement('div');
+  c.className='cell'; c.setAttribute('role','gridcell'); c.dataset.i=i;
+  c.addEventListener('click',()=>whack(i));
+  boardEl.appendChild(c); cells.push(c);
+}
+
+function reset(){
+  S={score:0, integrity:30, time:ROUND, fires:new Set(), running:false, fixedMoment:false, repairTime:0, fought:0};
+}
+reset();
+
+function fmt(n){return Math.round(n).toLocaleString();}
+
+function sync(){
+  document.getElementById('score').textContent=fmt(S.score);
+  document.getElementById('fires').textContent=S.fires.size;
+  document.getElementById('time').textContent=Math.max(0,S.time);
+  const ig=Math.round(S.integrity);
+  document.getElementById('intlabel').textContent=ig+'%';
+  const fill=document.getElementById('intfill');
+  fill.style.width=ig+'%';
+  fill.style.background= ig<45? 'var(--ember)' : 'var(--moss)';
+}
+
+function spawnGap(){ return Math.max(430, 1450 - (100-S.integrity)*10); }
+
+function scheduleFire(){
+  clearInterval(fireTick);
+  fireTick=setInterval(()=>{
+    if(!S.running) return;
+    const open=cells.map((c,i)=>i).filter(i=>!S.fires.has(i));
+    if(open.length===0){ endRound('overrun'); return; }
+    const i=open[Math.floor(Math.random()*open.length)];
+    S.fires.add(i);
+    cells[i].classList.add('lit','pop');
+    cells[i].innerHTML=flameSVG();
+    setTimeout(()=>cells[i].classList.remove('pop'),200);
+    sync();
+  }, spawnGap());
+}
+
+function whack(i){
+  if(!S.running || !S.fires.has(i)) return;
+  S.fires.delete(i); S.score+=10; S.fought++;
+  const c=cells[i]; c.classList.remove('lit'); c.innerHTML='';
+  const a=document.createElement('span'); a.className='ash'; a.textContent='+10';
+  c.appendChild(a); setTimeout(()=>a.remove(),800);
+  sync();
+}
+
+const wrench=document.getElementById('wrench');
+function beginRepair(e){
+  if(e) e.preventDefault();
+  if(!S.running || repairing) return;
+  repairing=true;
+  document.getElementById('wellstrip').classList.add('fixing');
+  repairTick=setInterval(()=>{
+    S.integrity=Math.min(100,S.integrity+2.4);
+    S.repairTime+=0.13;
+    if(!S.fixedMoment && S.integrity>46){ S.fixedMoment=true; }
+    sync(); scheduleFire();
+  },130);
+}
+function endRepair(){
+  repairing=false; clearInterval(repairTick);
+  document.getElementById('wellstrip').classList.remove('fixing');
+}
+wrench.addEventListener('mousedown',beginRepair);
+wrench.addEventListener('mouseup',endRepair);
+wrench.addEventListener('mouseleave',endRepair);
+wrench.addEventListener('touchstart',beginRepair,{passive:false});
+wrench.addEventListener('touchend',endRepair);
+
+function tick(){
+  S.time--;
+  if(S.time<=0){ endRound('time'); return; }
+  document.getElementById('time').textContent=S.time;
+}
+
+const startBtn=document.getElementById('startbtn');
+startBtn.addEventListener('click',startRound);
+
+function startRound(){
+  clearInterval(fireTick);clearInterval(clockTick);clearInterval(repairTick);
+  reset(); started=true;
+  cells.forEach(c=>{c.classList.remove('lit');c.innerHTML='';});
+  S.running=true;
+  startBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v4h-4"/></svg> Restart the round';
+  sync(); scheduleFire();
+  clockTick=setInterval(tick,1000);
+}
+
+function endRound(reason){
+  S.running=false;
+  clearInterval(fireTick);clearInterval(clockTick);clearInterval(repairTick);
+  endRepair();
+  writeLedger(reason);
+  document.getElementById('ledger').scrollIntoView({behavior:'smooth'});
+}
+
+/* ============ the ledger verdict ============ */
+const HERO_NAMES=['Bran the Swift','Mae of the Mill','Old Tom','Greta Ashhand','Young Pell','Wira the Bold','Halden','Cob the Quick','Senna','Dov the Tall'];
+
+function writeLedger(reason){
+  const he=document.getElementById('heroentries');
+  const heroCount=Math.max(1,Math.min(HERO_NAMES.length, Math.round(S.fought/2)));
+  he.innerHTML='';
+  let running=S.score;
+  for(let i=0;i<heroCount;i++){
+    const pts = i===0? Math.max(10,Math.round(S.score*0.34)) : Math.max(10, Math.round((running)/(heroCount-i+1)));
+    running-=pts;
+    const row=document.createElement('div'); row.className='entry'; row.style.animationDelay=(i*0.06)+'s';
+    row.innerHTML='<span class="name">'+HERO_NAMES[i]+'</span><span class="pts">+'+Math.max(10,pts)+'</span>';
+    he.appendChild(row);
+  }
+  const total=document.createElement('div'); total.className='entry'; total.style.borderTop='1px solid var(--ink)'; total.style.marginTop='6px';
+  total.innerHTML='<span class="name" style="font-weight:700">Recorded glory</span><span class="pts">'+fmt(S.score)+'</span>';
+  he.appendChild(total);
+
+  const truth=document.getElementById('welltruth');
+  if(S.repairTime>1){
+    truth.classList.add('show');
+    truth.textContent='(off the books: ~'+Math.round(S.integrity-30)+' points of integrity restored, '+Math.round(S.repairTime)+'s of unseen work)';
+  } else {
+    truth.classList.remove('show');
+  }
+
+  const v=document.getElementById('verdict');
+  let msg;
+  if(reason==='overrun'){
+    msg='The board filled faster than any hero could clear it, because every fire fought did <span class="hl">nothing</span> about the well that kept lighting them. You scored '+fmt(S.score)+' on the way down. That number is the only thing the review would have captured.';
+  } else if(S.integrity>=70){
+    msg='You gave up hero points to hold the wrench. The fires thinned. Almost <span class="hl">nothing dramatic</span> happened. That quiet is the entire reward for prevention, and the ledger has no column for it.';
+  } else if(S.repairTime>3){
+    msg='You touched the wrench, then went back to the fires, because the fires felt better. The well sits at '+Math.round(S.integrity)+'%. The clerk recorded your '+fmt(S.score)+' points and not <span class="hl">one second</span> of the repair.';
+  } else {
+    msg='You never reached for the wrench. '+fmt(S.score)+' hero points, a full Hall of Heroes, and a well still cracked at '+Math.round(S.integrity)+'%. Next dry season, someone fights these same fires again.';
+  }
+  v.innerHTML=msg;
+  v.classList.add('in');
+
+  document.querySelectorAll('#ledger .reveal').forEach(el=>el.classList.add('in'));
+}
+</script>
+</body>
+</html>
